@@ -38,6 +38,3 @@ table{width:100%;border-collapse:collapse;margin:10px 0}td,th{border:1px solid v
 footer{text-align:center;color:var(--muted);padding:20px;font-size:13px}
 .flash{perspective:600px}.flash div{background:#fff;border:2px solid var(--primary);border-radius:16px;padding:26px;text-align:center;cursor:pointer;font-size:18px}
 </style>
-
-@media print{body{background:#fff}.topbar,#aiFab,#aiChat,footer,.no-print{display:none!important}main{padding:0;max-width:none}.cert{border:6px double #0b5d4e;page-break-inside:avoid}}
-@page{size:A4 landscape;margin:12mm}
