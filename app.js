@@ -1,4 +1,4 @@
-/* Academia Informática 2026 - 15 módulos x 100 páginas */
+/* Academia Informática 2026 - 15 módulos x 70 páginas */
 const SUPABASE_URL='https://tsadnruubvvplnfiovmm.supabase.co';
 const SUPABASE_KEY='sb_publishable_S9jb0iQdmHIRqCt7dOLEPw_U6s2tS_k';
 const PAY={banco:'Banco Guayaquil',cuenta:'0019861282',modulo:'$1',certificado:'$1'};
@@ -1465,14 +1465,14 @@ async function pullDb(){try{const r=await fetch(SUPABASE_URL+'/rest/v1/academia_
 const me=()=>db.students.find(s=>s.username===db.current);
 const pageId=(m,p)=>`m${m+1}-${p}`;
 const approved=(m,p)=>db.current && db.progress[db.current]?.[pageId(m,p)]===3;
-const moduleDoneCount=m=>Array.from({length:100},(_,p)=>approved(m,p)).filter(Boolean).length;
-const moduleComplete=m=>moduleDoneCount(m)===100;
+const moduleDoneCount=m=>Array.from({length:70},(_,p)=>approved(m,p)).filter(Boolean).length;
+const moduleComplete=m=>moduleDoneCount(m)===70;
 const paid=m=>!!me()?.paidModules?.includes('m'+(m+1));
-function pageData(m,p){const u=Math.floor(p/10),e=p%10,tema=MODULES[m][3][u];return{unidad:u+1,tema,enfoque:ENFOQUES[e],titulo:`${tema}: ${ENFOQUES[e].toLowerCase()}`};}
+function pageData(m,p){const u=Math.floor(p/7),e=p%7,tema=MODULES[m][3][u];return{unidad:u+1,tema,enfoque:ENFOQUES[e],titulo:`${tema}: ${ENFOQUES[e].toLowerCase()}`};}
 function go(view){document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));({inicio,modulos,manuales,progreso,certificado}[view]||inicio)();window.scrollTo(0,0);}
 document.querySelectorAll('#menu button').forEach(b=>b.onclick=()=>go(b.dataset.view));
 function inicio(){app.innerHTML=`<h1>Aprende informática paso a paso, con material 2026</h1>
-<p>Un libro completo de informática: <b>15 módulos · 100 páginas por módulo</b> (1500 páginas), con figuras tipo libro, audio, videos de ejemplo, IA para dudas y mini quiz.</p>
+<p>Un libro completo de informática: <b>15 módulos · 70 páginas por módulo</b> (1050 páginas), con figuras tipo libro, audio, videos de ejemplo, IA para dudas y mini quiz.</p>
 <div class="anuncio">💵 Cada módulo cuesta solo $1. Primera clase gratis de introducción. Pagas el módulo, lo apruebas completo y pasas al siguiente.</div>
 <div class="card"><h2>🎁 Clase gratis: Introducción a la Informática</h2>
 <p><b>Concepto:</b> ${CONCEPTOS.computadora}</p><p>En esta clase ves el resumen de los 15 módulos: hardware, sistemas, ofimática, internet, redes, seguridad, programación, web, datos, apps, IA, robótica y marketing digital.</p>
@@ -1480,21 +1480,45 @@ function inicio(){app.innerHTML=`<h1>Aprende informática paso a paso, con mater
 <div class="card"><h2>Ya tengo usuario</h2><input id="loginUser" placeholder="Tu usuario"><button class="big" onclick="login()">Ingresar</button><p id="loginMsg"></p>
 ${me()?`<p class="ok">Ingresaste como ${me().name} (@${me().username})</p><button class="ghost" onclick="logout()">Salir / cambiar de usuario</button>`:''}</div>
 <div class="card"><h2>Alumno nuevo</h2><input id="rName" placeholder="Nombre completo"><input id="rUser" placeholder="Crea tu usuario"><input id="rCity" placeholder="Ciudad"><input id="rContact" placeholder="WhatsApp">
-<button class="big" onclick="register()">Registrarme</button><p class="muted">Tu cuenta queda pendiente hasta que el administrador la apruebe y active el módulo que pagaste (${PAY.banco} ${PAY.cuenta}).</p></div>`;}
+<label>Elige el módulo que vas a pagar ($1)</label>
+<select id="rModule">${MODULES.map((m,i)=>`<option value="${i}">Módulo ${i+1}: ${m[0]} — $1</option>`).join('')}</select>
+<p class="muted">Deposita $1 a ${PAY.banco} ${PAY.cuenta} y agrega aquí el voucher de tu pago:</p>
+<input id="rVoucher" placeholder="N.º de voucher / comprobante del depósito">
+<label>Foto del voucher</label>
+<input id="rVoucherImg" type="file" accept="image/*" onchange="previewVoucher(this,'rVoucherPrev')">
+<img id="rVoucherPrev" style="display:none;max-width:100%;border-radius:12px;margin:6px 0">
+<button class="big" onclick="register()">Registrarme</button><p class="muted">Tu cuenta queda pendiente. Apenas el administrador apruebe tu usuario, el módulo que elegiste se habilita automáticamente.</p></div>`;}
 window.login=async()=>{await pullDb();const u=$('#loginUser').value.trim().toLowerCase();const s=db.students.find(x=>x.username===u);if(!s){$('#loginMsg').innerHTML='<span class="bad">Ese usuario no está registrado.</span>';return;}db.current=u;save();go('modulos');};
 window.logout=()=>{db.current=null;save();inicio();};
-window.register=()=>{const name=$('#rName').value.trim(),username=$('#rUser').value.trim().toLowerCase();if(!name||!username)return alert('Escribe nombre y usuario');if(db.students.some(s=>s.username===username))return alert('Ese usuario ya existe');db.students.push({name,username,city:$('#rCity').value,contact:$('#rContact').value,status:'pendiente',paidModules:[]});db.current=username;save();alert('Registro guardado. Queda pendiente de aprobación.');go('modulos');};
+window.previewVoucher=(input,imgId)=>{const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const esc=Math.min(1,800/img.width);c.width=img.width*esc;c.height=img.height*esc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const data=c.toDataURL('image/jpeg',0.6);input.dataset.img=data;const prev=document.getElementById(imgId);if(prev){prev.src=data;prev.style.display='block';}};img.src=URL.createObjectURL(f);};
+window.register=async()=>{await pullDb();const name=$('#rName').value.trim(),username=$('#rUser').value.trim().toLowerCase();const mod=+$('#rModule').value;const voucher=$('#rVoucher').value.trim();const voucherImg=$('#rVoucherImg').dataset.img||'';
+if(!name||!username)return alert('Escribe nombre y usuario');if(!voucher&&!voucherImg)return alert('Agrega el voucher del pago del módulo: escribe el número o sube la foto');
+if(db.students.some(s=>s.username===username))return alert('Ese usuario ya existe');
+db.students.push({name,username,city:$('#rCity').value,contact:$('#rContact').value,status:'pendiente',paidModules:[],chosenModule:mod,payments:[{module:mod,voucher,voucherImg,fecha:new Date().toLocaleDateString('es-EC'),estado:'pendiente'}]});
+db.current=username;save();alert('Registro guardado con tu voucher del Módulo '+(mod+1)+'. Apenas el administrador apruebe tu usuario, ese módulo se habilita automáticamente.');go('modulos');};
 window.claseGratis=()=>{app.innerHTML=`<h1>Clase gratis: Introducción a la Informática</h1><div class="figura" style="background:#0b5d4e">💻</div><p class="pie">Figura: la computadora y sus partes. Entrada, proceso, almacenamiento y salida.</p>
 <div class="concepto"><b>📌 Computadora:</b> ${CONCEPTOS.computadora}<br><b>Hardware:</b> ${CONCEPTOS.hardware}<br><b>Software:</b> ${CONCEPTOS.software}</div>
 <h2>Lo que verás en los 15 módulos</h2><table>${MODULES.map((m,i)=>`<tr><td>Módulo ${i+1}</td><td>${m[0]}</td></tr>`).join('')}</table>
 <p>La informática estudia cómo procesar información con computadoras. La computación aplica ese conocimiento para crear programas, redes, apps y sistemas que resuelven problemas reales.</p>
 <button class="big" onclick="go('modulos')">Ver los módulos</button>`;};
-function modulos(){app.innerHTML=`<h1>Módulos</h1><p class="muted">Cada módulo cuesta $1 y tiene 100 páginas. Aprueba completo un módulo para pasar al siguiente, que sigue bloqueado hasta pagarlo.</p><div class="grid">
-${MODULES.map((m,i)=>{const done=moduleDoneCount(i);return`<div class="module" style="background:${m[2]}" onclick="openModule(${i})"><div style="font-size:40px">${m[1]}</div><b>Módulo ${i+1}: ${m[0]}</b><br><small>${paid(i)?'Pagado ✅':'🔒 $1'} · Aprobadas ${done}/100</small><div class="bar"><i style="width:${done}%"></i></div><small>${done===100?'🏅 Certificado listo':'100 páginas · 10 unidades'}</small></div>`}).join('')}</div>`;}
-window.openModule=m=>{if(!db.current)return alert('Ingresa con tu usuario primero');if(m>0&&!moduleComplete(m-1))return alert(`🔒 Aprueba todo el Módulo ${m} para pasar a este. Te faltan ${100-moduleDoneCount(m-1)} páginas.`);if(!paid(m))return alert(`🔒 Este módulo cuesta $1. Paga a ${PAY.banco} ${PAY.cuenta} y avisa para que el administrador lo active.`);moduleIndex(m);};
-function moduleIndex(m){app.innerHTML=`<h1>${MODULES[m][1]} Módulo ${m+1}: ${MODULES[m][0]}</h1><p>Aprobadas ${moduleDoneCount(m)}/100 ${moduleComplete(m)?'· 🏅 Certificado listo':''}</p>
-<input id="search" placeholder="Buscar tema en las 100 páginas..." oninput="filterIndex(${m},this.value)"><div class="indice" id="indice">
-${Array.from({length:100},(_,p)=>{const d=pageData(m,p);return`<button data-t="${d.titulo.toLowerCase()}" onclick="openPage(${m},${p})">${approved(m,p)?'✅':'📄'} Página ${p+1} · Unidad ${d.unidad}: ${d.titulo}</button>`}).join('')}</div>`;}
+function modulos(){app.innerHTML=`<h1>Módulos</h1><p class="muted">Cada módulo cuesta $1 y tiene 70 páginas. Elige cualquier módulo, págalo ($1) y míralo. No necesitas aprobar los anteriores.</p><div class="grid">
+${MODULES.map((m,i)=>{const done=moduleDoneCount(i);return`<div class="module" style="background:${m[2]}" onclick="openModule(${i})"><div style="font-size:40px">${m[1]}</div><b>Módulo ${i+1}: ${m[0]}</b><br><small>${paid(i)?'Pagado ✅':'🔒 $1'} · Aprobadas ${done}/70</small><div class="bar"><i style="width:${Math.round(done/70*100)}%"></i></div><small>${done===70?'🏅 Certificado listo':'70 páginas · 10 unidades'}</small></div>`}).join('')}</div>`;}
+window.openModule=m=>{if(!db.current)return alert('Ingresa con tu usuario primero');if(!paid(m))return payModule(m);moduleIndex(m);};
+window.payModule=m=>{app.innerHTML=`<h1>${MODULES[m][1]} Módulo ${m+1}: ${MODULES[m][0]}</h1><div class="card"><h2>Pagar este módulo: $1</h2>
+<p>Deposita $1 a <b>${PAY.banco} ${PAY.cuenta}</b> y agrega el voucher de tu pago. Apenas el administrador apruebe tu pago, este módulo se habilita automáticamente.</p>
+<input id="pVoucher" placeholder="N.º de voucher / comprobante del depósito">
+<label>Foto del voucher</label><input id="pVoucherImg" type="file" accept="image/*" onchange="previewVoucher(this,'pVoucherPrev')">
+<img id="pVoucherPrev" style="display:none;max-width:100%;border-radius:12px;margin:6px 0">
+<button class="big" onclick="submitPayment(${m})">Enviar voucher del Módulo ${m+1}</button>
+<button class="ghost" onclick="go('modulos')">Volver a módulos</button></div>`;};
+window.submitPayment=async m=>{await pullDb();const s=me();if(!s)return alert('Ingresa con tu usuario primero');
+const voucher=$('#pVoucher').value.trim(),voucherImg=$('#pVoucherImg').dataset.img||'';
+if(!voucher&&!voucherImg)return alert('Agrega el voucher: escribe el número o sube la foto');
+s.payments=s.payments||[];s.payments.push({module:m,voucher,voucherImg,fecha:new Date().toLocaleDateString('es-EC'),estado:'pendiente'});s.status='pendiente';save();
+alert('🧾 Voucher enviado. Apenas el administrador lo apruebe, el Módulo '+(m+1)+' se habilita automáticamente.');go('modulos');};
+function moduleIndex(m){app.innerHTML=`<h1>${MODULES[m][1]} Módulo ${m+1}: ${MODULES[m][0]}</h1><p>Aprobadas ${moduleDoneCount(m)}/70 ${moduleComplete(m)?'· 🏅 Certificado listo':''}</p>
+<input id="search" placeholder="Buscar tema en las 70 páginas..." oninput="filterIndex(${m},this.value)"><div class="indice" id="indice">
+${Array.from({length:70},(_,p)=>{const d=pageData(m,p);return`<button data-t="${d.titulo.toLowerCase()}" onclick="openPage(${m},${p})">${approved(m,p)?'✅':'📄'} Página ${p+1} · Unidad ${d.unidad}: ${d.titulo}</button>`}).join('')}</div>`;}
 window.filterIndex=(m,q)=>document.querySelectorAll('#indice button').forEach(b=>b.style.display=b.dataset.t.includes(q.toLowerCase())?'block':'none');
 window.openPage=(m,p)=>{const d=pageData(m,p),mod=MODULES[m];const c=CONTENIDO[m][d.unidad-1];const e=p%10;
 const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(d.tema+' explicado en español');
@@ -1509,38 +1533,42 @@ else if(e===5)cuerpo=`<p>${c.ejemplo}</p><p>${c.practica}</p>`;
 else if(e===6)cuerpo=`<p>${c.errores}</p><p>${c.como}</p>`;
 else if(e===7)cuerpo=`<p>${c.practica}</p><p>${c.caso}</p>`;
 else if(e===8)cuerpo=`<p>${c.caso}</p><p>${c.tipos}</p>`;
-else cuerpo=`<p>${c.repaso}</p><p>${c.concepto}</p>`;
-app.innerHTML=`<article class="libro"><p class="muted">${mod[0]} · Unidad ${d.unidad}: ${d.tema} · Página ${p+1} de 100 ${approved(m,p)?'· ✅':''}</p>
+else cuerpo=`<p>${c.errores}</p><p>${c.caso}</p><p>${c.repaso}</p>`;
+app.innerHTML=`<article class="libro"><p class="muted">${mod[0]} · Unidad ${d.unidad}: ${d.tema} · Página ${p+1} de 70 ${approved(m,p)?'· ✅':''}</p>
 <h1>${d.tema}</h1><p class="subtitulo">${d.enfoque}</p>
 ${cuerpo}
 <div class="video-real"><h3>🎬 Video del tema: ${d.tema}</h3><div class="yt"><iframe src="${embed}" title="Video de ${d.tema}" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
 <p><a href="${yt}" target="_blank" rel="noopener">Si el reproductor no carga, toca aquí para ver los videos de ${d.tema}</a></p></div>
 <button class="ghost" onclick="speakPage(${m},${p})">🔊 Escuchar esta página</button>
 <div class="card quiz"><h2>Comprueba lo que aprendiste</h2>${quizHtml(m,p)}<button class="big" onclick="grade(${m},${p})">Responder</button><p id="gradeMsg"></p></div>
-<div class="pager"><button class="ghost" ${p===0?'disabled':''} onclick="openPage(${m},${p-1})">← Anterior</button><button class="ghost" onclick="moduleIndex(${m})">Índice</button><button class="ghost" ${p===99?'disabled':''} onclick="openPage(${m},${p+1})">Siguiente →</button></div></article>`;window.scrollTo(0,0);};
+<div class="pager"><button class="ghost" ${p===0?'disabled':''} onclick="openPage(${m},${p-1})">← Anterior</button><button class="ghost" onclick="moduleIndex(${m})">Índice</button><button class="ghost" ${p===69?'disabled':''} onclick="openPage(${m},${p+1})">Siguiente →</button></div></article>`;window.scrollTo(0,0);};
 function quizHtml(m,p){const d=pageData(m,p);const qs=[[`¿Cuál es el tema de esta página?`,[d.tema,'Un tema de otra materia','Ninguno'],0],[`¿Qué debes hacer primero?`,['Saltar los pasos','Entender la idea principal','Apagar el equipo'],1],[`Una página se aprueba con...`,['1 de 3','2 de 3','3 de 3 en el quiz'],2]];
 return qs.map((q,i)=>`<p><b>${i+1}. ${q[0]}</b></p>`+q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}" style="width:auto"> ${o}</label>`).join('')).join('');}
 window.grade=(m,p)=>{const answers=window._answers||[0,1,2];let score=0;answers.forEach((a,i)=>{if(document.querySelector(`input[name=q${i}]:checked`)?.value==a)score++;});
 db.progress[db.current]=db.progress[db.current]||{};db.progress[db.current][pageId(m,p)]=score;save();
 $('#gradeMsg').innerHTML=score===3?'<span class="ok">🎉 ¡Página aprobada con 3/3!</span>':'<span class="bad">Sin aprobar: sacaste '+score+'/3. Inténtalo de nuevo.</span>';
-if(score===3&&moduleComplete(m))setTimeout(()=>alert(`🏅 ¡Módulo ${m+1} terminado! Tu certificado está listo en la sección Certificado.`),300);};
+if(score===3&&moduleComplete(m)){const s=me();if(s){s.certs=s.certs||{};if(!s.certs['m'+(m+1)]){s.certs['m'+(m+1)]=new Date().toLocaleDateString('es-EC',{day:'numeric',month:'long',year:'numeric'});save();}}
+setTimeout(()=>{alert(`🏅 ¡Módulo ${m+1} terminado! Tu certificado se generó automáticamente.`);verCert(m);},300);}};
 window.playVideo=tema=>{const pasos=['1. Identifica la tarea','2. Aplica los pasos en orden','3. Comprueba el resultado','4. Guarda tu trabajo'];let i=0;const t=setInterval(()=>{$('#subtitle').textContent=pasos[i]+' — '+tema;$('#scene').textContent=['🎯','🛠️','✅','💾'][i];i++;if(i>=pasos.length)clearInterval(t);},1400);};
 window.speakPage=(m,p)=>{const d=pageData(m,p);const c=CONTENIDO[m][d.unidad-1];speechSynthesis.speak(new SpeechSynthesisUtterance(d.titulo+'. '+c.concepto+' '+c.como));};
 function manuales(){app.innerHTML=`<h1>Manuales</h1>${MODULES.map((m,i)=>`<div class="card"><b>${m[1]} Módulo ${i+1}: ${m[0]}</b><p class="muted">Unidades: ${m[3].join(' · ')}</p></div>`).join('')}`;}
 function progreso(){if(!me()){app.innerHTML='<h1>Mi progreso</h1><p>Ingresa con tu usuario en Inicio.</p>';return;}
-app.innerHTML=`<h1>Mi progreso</h1><p>${me().name} (@${me().username})</p>${MODULES.map((m,i)=>`<div class="card"><b>Módulo ${i+1}: ${m[0]}</b> — ${moduleDoneCount(i)}/100<div class="bar" style="background:#e5ddc8"><i style="width:${moduleDoneCount(i)}%"></i></div></div>`).join('')}`;}
+app.innerHTML=`<h1>Mi progreso</h1><p>${me().name} (@${me().username})</p>${MODULES.map((m,i)=>`<div class="card"><b>Módulo ${i+1}: ${m[0]}</b> — ${moduleDoneCount(i)}/70<div class="bar" style="background:#e5ddc8"><i style="width:${Math.round(moduleDoneCount(i)/70*100)}%"></i></div></div>`).join('')}`;}
 function certificado(){if(!me()){app.innerHTML='<h1>Certificado</h1><p>Ingresa con tu usuario para ver tus certificados con tu nombre.</p>';return;}
-app.innerHTML=`<h1>Certificados por módulo</h1>${MODULES.map((m,i)=>`<div class="card"><b>Módulo ${i+1}: ${m[0]}</b><p>${moduleComplete(i)?'🏅 Certificado listo':`Te faltan ${100-moduleDoneCount(i)} páginas para tu certificado de este módulo`}</p>${moduleComplete(i)?`<button class="big" onclick="verCert(${i})">Ver certificado</button>`:''}</div>`).join('')}
+app.innerHTML=`<h1>Certificados por módulo</h1>${MODULES.map((m,i)=>`<div class="card"><b>Módulo ${i+1}: ${m[0]}</b><p>${moduleComplete(i)?'🏅 Certificado listo':`Te faltan ${70-moduleDoneCount(i)} páginas para tu certificado de este módulo`}</p>${moduleComplete(i)?`<button class="big" onclick="verCert(${i})">Ver certificado</button>`:''}</div>`).join('')}
 ${MODULES.every((_,i)=>moduleComplete(i))?`<button class="big" onclick="verCert(-1)">🏆 Ver certificado final de los 15 módulos</button>`:''}`;}
-window.verCert=m=>{app.innerHTML=`<div class="cert"><div style="font-size:52px">🏅</div><h1>Certificado de aprobación</h1><p>La Academia de Informática certifica que</p><p class="nombre">${me().name}</p><p>${m===-1?'aprobó los 15 módulos (1500 páginas) de Informática 2026':`aprobó el Módulo ${m+1}: ${MODULES[m][0]} (100 páginas)`}</p><p>${new Date().toLocaleDateString('es-EC',{day:'numeric',month:'long',year:'numeric'})}</p><p>______________________<br>Academia de Informática</p></div><button class="ghost" onclick="go('certificado')">Volver</button>`;};
+window.verCert=m=>{app.innerHTML=`<div class="cert"><div style="font-size:52px">🏅</div><h1>Certificado de aprobación</h1><p>La Academia de Informática certifica que</p><p class="nombre">${me().name}</p><p>${m===-1?'aprobó los 15 módulos (1050 páginas) de Informática 2026':`aprobó el Módulo ${m+1}: ${MODULES[m][0]} (70 páginas)`}</p><p>${(m>=0&&me().certs&&me().certs['m'+(m+1)])||new Date().toLocaleDateString('es-EC',{day:'numeric',month:'long',year:'numeric'})}</p><p>______________________<br>Academia de Informática</p></div><button class="ghost" onclick="go('certificado')">Volver</button>`;};
 /* Administrador: en hosting real validar en el servidor, no solo aquí */
 $('#adminBtn').onclick=()=>{app.innerHTML=`<h1>Ingreso del administrador</h1><div class="card"><label>Usuario</label><input id="aUser"><label>Contraseña</label><input id="aPass" type="password"><button class="big" onclick="adminLogin()">Entrar</button><p id="aMsg"></p><button class="ghost" onclick="go('inicio')">Volver</button></div>`;};
 window.adminLogin=()=>{if($('#aUser').value==='admin'&&$('#aPass').value==='Felix2026')adminPanel();else $('#aMsg').innerHTML='<span class="bad">Usuario o contraseña incorrectos</span>';};
-function adminPanel(){app.innerHTML=`<h1>Panel del administrador</h1><p>Alumnos: ${db.students.length}</p>${db.students.map((s,si)=>`<div class="card"><b>${s.name}</b> @${s.username} · ${s.city||''} · ${s.contact||''}<br>Estado: ${s.status}<br>
+function adminPanel(){app.innerHTML=`<h1>Panel del administrador</h1><p>Alumnos: ${db.students.length}</p>${db.students.map((s,si)=>`<div class="card"><b>${s.name}</b> @${s.username} · ${s.city||''} · ${s.contact||''}<br>Estado: ${s.status}<br>${(s.payments||[]).map(p=>`🧾 Pago Módulo ${p.module+1}: ${MODULES[p.module][0]} · Voucher: ${p.voucher||'foto'} · ${p.fecha||''} · ${p.estado}${p.voucherImg?`<br><img src="${p.voucherImg}" style="max-width:220px;border-radius:10px">`:''}`).join('<br>')}<br>
 <button class="ghost" onclick="approveStudent(${si})">✅ Aprobar alumno</button>
 <div>${MODULES.map((m,i)=>`<button class="ghost" style="margin:3px" onclick="toggleModule(${si},${i})">${s.paidModules?.includes('m'+(i+1))?'✅':'🔒'} Módulo ${i+1}</button>`).join('')}</div></div>`).join('')||'<p>Todavía no hay alumnos registrados.</p>'}
 <button class="ghost" onclick="go('inicio')">Cerrar sesión</button>`;}
-window.approveStudent=si=>{db.students[si].status='aprobado';save();adminPanel();};
+window.approveStudent=si=>{const s=db.students[si];s.status='aprobado';s.paidModules=s.paidModules||[];
+(s.payments||[]).forEach(p=>{p.estado='aprobado';const id='m'+(p.module+1);if(!s.paidModules.includes(id))s.paidModules.push(id);});
+if(s.chosenModule!==undefined&&s.chosenModule!==null){const id='m'+(s.chosenModule+1);if(!s.paidModules.includes(id))s.paidModules.push(id);}
+save();adminPanel();alert('✅ Usuario aprobado. Su módulo quedó habilitado automáticamente.');};
 window.toggleModule=(si,m)=>{const s=db.students[si];s.paidModules=s.paidModules||[];const id='m'+(m+1);s.paidModules=s.paidModules.includes(id)?s.paidModules.filter(x=>x!==id):[...s.paidModules,id];save();adminPanel();};
 /* IA de dudas: conocimiento por ramas */
 const IA={relatividad:'Teoría de Einstein: el espacio y el tiempo no son absolutos; dependen del observador y de la velocidad. Nada viaja más rápido que la luz. Ejemplo: los satélites GPS corrigen su reloj por relatividad.',gravedad:'Fuerza que atrae los cuerpos con masa. Por eso caen las cosas y la Luna gira alrededor de la Tierra.',evolucion:'Las especies cambian con el tiempo por variación y selección natural, como explicó Darwin.',adn:'Molécula que guarda las instrucciones de los seres vivos, como un manual de construcción del cuerpo.',atomo:'Unidad básica de la materia: núcleo con protones y neutrones, y electrones alrededor.',celula:'Unidad básica de la vida. Todo ser vivo está formado por células.',...CONCEPTOS};
