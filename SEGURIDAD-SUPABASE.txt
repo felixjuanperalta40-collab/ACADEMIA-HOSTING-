@@ -1,7 +1,0 @@
--- PROTECCIÓN DE LA BASE DE DATOS - Academia de Informática 2026
--- Haz esto en Supabase > SQL Editor. Revisa primero qué políticas tienes:
-select policyname, cmd, roles from pg_policies where tablename='academia_state';
--- Deben existir SOLO: leer (SELECT) y guardar (UPDATE). Si existe DELETE, quítala:
--- drop policy "NOMBRE_DE_LA_POLITICA_DELETE" on academia_state;
--- Nunca compartas la clave service_role (Project Settings > API).
--- La clave publicable en la app es normal; el riesgo son políticas abiertas.
